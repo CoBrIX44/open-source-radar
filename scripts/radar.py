@@ -1559,6 +1559,7 @@ def fetch(github: GitHub, config: dict[str, Any], *, force: bool = False) -> dic
                         "url": issue["url"],
                         "labels": label_names,
                         "level": difficulty(label_names),
+                        "kind": work_kind(label_names, issue["title"]),
                         "created": issue["createdAt"][:10],
                         "updated": issue["updatedAt"][:10],
                         "comments": issue["comments"]["totalCount"],
@@ -2898,6 +2899,37 @@ _DOCS_LABEL = re.compile(r"(^|[/:\s-])docs?(umentation)?($|[/:\s-])", re.IGNOREC
 
 def _is_docs_issue(issue: dict) -> bool:
     return any(_DOCS_LABEL.search(label) for label in issue.get("labels") or [])
+
+
+# Checked in this order, so an issue with several matching labels gets the more specific kind:
+# "accessibility" + "docs" is accessibility work, "i18n" + "docs" is translation work.
+_KIND_LABELS = (
+    ("accessibility", re.compile(r"accessibility|\ba11y\b|\bwcag\b", re.IGNORECASE)),
+    (
+        "translation",
+        re.compile(r"\btranslat(e|ions?)\b|\b(i18n|l10n)\b|locali[sz]ation|internationali[sz]ation", re.IGNORECASE),
+    ),
+    ("design", re.compile(r"(^|[/:]\s*)design(\s*/|$)|\b(ux|figma)\b", re.IGNORECASE)),
+    ("docs", _DOCS_LABEL),
+    ("tests", re.compile(r"(^|[/:=\s])((unit|e2e|integration)-)?test(s|ing)?($|[/:\s])", re.IGNORECASE)),
+)
+# "needs tests" or "requires design" is a step in the project's process, not the kind of work.
+_PROCESS_LABEL = re.compile(r"\b(needs?|requires?|required)\b", re.IGNORECASE)
+_KIND_TITLE = re.compile(r"\s*(?:(docs?)|test)(?:\([^)]*\))?:", re.IGNORECASE)
+
+
+def work_kind(labels: list[str], title: str) -> str:
+    """docs, translation, design, accessibility, tests or code. Labels win over the title prefix."""
+    usable = [label for label in labels if not NEGATION.search(label.lower())]
+    for kind, pattern in _KIND_LABELS:
+        for label in usable:
+            if kind in ("design", "tests") and _PROCESS_LABEL.search(label):
+                continue
+            if pattern.search(label):
+                return kind
+    if match := _KIND_TITLE.match(title):
+        return "docs" if match.group(1) else "tests"
+    return "code"
 
 
 def _opened_time(created: str, today: dt.date) -> str:

@@ -62,6 +62,7 @@ The site used to live at `tanbirramim.github.io/open-source-radar`. Old links re
       "url": "https://github.com/owner/repo/issues/42",
       "labels": ["bug", "good first issue"],
       "level": "beginner",                       // beginner | help-wanted
+      "kind": "code",                            // docs | translation | design | accessibility | tests | code
       "created": "2026-08-01",
       "updated": "2026-09-10",
       "comments": 2,

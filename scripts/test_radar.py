@@ -1032,6 +1032,51 @@ class TopicAndLabelTests(unittest.TestCase):
         self.assertEqual(radar.difficulty(["good first issue", "not stale"]), "beginner")
 
 
+class WorkKindTests(unittest.TestCase):
+    def test_one_label_per_kind(self):
+        cases = {
+            "docs": ["documentation", "type: documentation", "area/docs"],
+            "translation": ["translation", "missing translations", "i18n", "area/l10n", "localisation"],
+            "design": ["design", "type/ux", "UI/UX", "c: design / ui"],
+            "accessibility": ["accessibility", "area/a11y", "wcag 4.1.2"],
+            "tests": ["tests", "area: testing", "kind/e2e-tests"],
+            "code": ["bug", "good first issue"],
+        }
+        for kind, labels in cases.items():
+            for label in labels:
+                with self.subTest(label=label):
+                    self.assertEqual(radar.work_kind([label], "Fix it"), kind)
+
+    def test_order_decides_between_two_matches(self):
+        self.assertEqual(radar.work_kind(["docs", "a11y"], "Fix it"), "accessibility")
+        self.assertEqual(radar.work_kind(["docs", "i18n"], "Fix it"), "translation")
+        self.assertEqual(radar.work_kind(["ux: documentation"], "Fix it"), "design")
+
+    def test_negated_label_does_not_count(self):
+        self.assertEqual(radar.work_kind(["not docs"], "Fix it"), "code")
+        self.assertEqual(radar.work_kind(["not docs", "tests"], "Fix it"), "tests")
+
+    def test_title_prefix_is_a_fallback(self):
+        self.assertEqual(radar.work_kind([], "docs: fix a typo"), "docs")
+        self.assertEqual(radar.work_kind([], "doc(readme): fix a typo"), "docs")
+        self.assertEqual(radar.work_kind([], "test: cover the parser"), "tests")
+        self.assertEqual(radar.work_kind(["a11y"], "docs: describe the menu"), "accessibility")
+        self.assertEqual(radar.work_kind([], "Read the docs: broken link"), "code")
+
+    def test_close_labels_are_code(self):
+        for label in (
+            "docker",
+            "docstring",
+            "latest",
+            "needs tests",
+            "needs-design",
+            "design-first",
+            "mod: part design",
+        ):
+            with self.subTest(label=label):
+                self.assertEqual(radar.work_kind([label], "Fix it"), "code")
+
+
 class MarkdownTests(unittest.TestCase):
     def test_escape_keeps_tables_intact(self):
         self.assertEqual(
