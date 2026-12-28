@@ -2915,7 +2915,10 @@ _KIND_LABELS = (
 )
 # "needs tests" or "requires design" is a step in the project's process, not the kind of work.
 _PROCESS_LABEL = re.compile(r"\b(needs?|requires?|required)\b", re.IGNORECASE)
-_KIND_TITLE = re.compile(r"\s*(?:(docs?)|test)(?:\([^)]*\))?:", re.IGNORECASE)
+_KIND_TITLE = re.compile(r"\s*(?:(docs?)|tests?)(?:\([^)]*\))?:", re.IGNORECASE)
+# "Translate `library/pwd.po`", "Translate to Farsi": translation work even when the project doesn't label
+# it (CPython's docs translations do this). "Translator ..." or "translated ..." don't count.
+_TRANSLATE_TITLE = re.compile(r"\s*translate\s", re.IGNORECASE)
 
 
 def work_kind(labels: list[str], title: str) -> str:
@@ -2929,6 +2932,8 @@ def work_kind(labels: list[str], title: str) -> str:
                 return kind
     if match := _KIND_TITLE.match(title):
         return "docs" if match.group(1) else "tests"
+    if _TRANSLATE_TITLE.match(title):
+        return "translation"
     return "code"
 
 

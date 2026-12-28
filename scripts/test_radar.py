@@ -1062,6 +1062,16 @@ class WorkKindTests(unittest.TestCase):
         self.assertEqual(radar.work_kind([], "test: cover the parser"), "tests")
         self.assertEqual(radar.work_kind(["a11y"], "docs: describe the menu"), "accessibility")
         self.assertEqual(radar.work_kind([], "Read the docs: broken link"), "code")
+        self.assertEqual(radar.work_kind([], "tests(parser): cover empty input"), "tests")
+
+    def test_a_translate_title_is_translation_work(self):
+        # Some projects (CPython's docs translations) open "Translate `library/pwd.po`" with no i18n label.
+        self.assertEqual(radar.work_kind(["good first issue", "3.14"], "Translate `library/pwd.po`"), "translation")
+        self.assertEqual(radar.work_kind(["enhancement"], "Translate to Farsi"), "translation")
+        for title in ("PlusCal Translator should error", "Error on translation", "Translated strings overflow"):
+            with self.subTest(title=title):
+                self.assertEqual(radar.work_kind(["bug"], title), "code")
+        self.assertEqual(radar.work_kind(["docs"], "Translate the README"), "docs")
 
     def test_close_labels_are_code(self):
         for label in (
