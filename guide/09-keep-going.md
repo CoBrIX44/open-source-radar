@@ -26,11 +26,13 @@ A natural progression:
 
 Sometimes a pull request that fixes a real problem goes quiet because its author ran out of time. Finishing it can be a good next contribution, as long as you ask first. Leave a friendly comment on the pull request asking if the author is still working on it, and give them about a week to answer. If you hear nothing, or they're happy to hand it over, tell the maintainers there that you'd like to pick it up.
 
-Start from the author's branch instead of copying their changes, so their commits stay in the history under their name. If you squash the commits, keep the credit by adding a line like this at the end of the commit message:
+Start from the author's branch instead of copying their changes, so their commits stay in the history under their name. With the GitHub CLI, `gh pr checkout 123` (their pull request's number) gets you that branch. If you squash the commits, keep the credit by adding a line like this at the end of the commit message:
 
 ```text
-Co-authored-by: Sam Example <sam@example.com>
+Co-authored-by: Sam Example <12345678+sam-example@users.noreply.github.com>
 ```
+
+Use the author's noreply address (the same kind as yours in [Setup](02-setup.md)), so GitHub links the commit to their profile. The number is the `id` at `https://api.github.com/users/<their-username>`.
 
 Link the old pull request from your new one, and say what you kept and what you changed.
 
