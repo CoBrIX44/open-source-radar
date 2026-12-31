@@ -8318,9 +8318,13 @@ class RateLimitedTests(unittest.TestCase):
         for error in (
             {"type": "RATE_LIMITED"},
             {"message": "You have exceeded a secondary rate limit."},
+            # The type alone decides, even on an error tied to a field.
+            {"type": "RATE_LIMITED", "path": ["r0", "issues"]},
         ):
             with self.subTest(error=error):
                 self.assertTrue(radar.rate_limited({"errors": [error]}))
+        # One rate limit among unrelated errors is enough.
+        self.assertTrue(radar.rate_limited({"errors": [{"type": "NOT_FOUND"}, "noise", {"type": "RATE_LIMITED"}]}))
 
     def test_ignores_other_errors_and_malformed_entries(self):
         for response in (
